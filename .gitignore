@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+data/output/
+Qwen3-0.6B/
+42_call_me_maybe_subject.pdf
+agent.md
+AGENTS.md
