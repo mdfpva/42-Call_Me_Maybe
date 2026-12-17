@@ -5,6 +5,14 @@ from typing import Literal, Any
 from pydantic import BaseModel, ConfigDict
 
 
+__all__ = [
+    "ParameterSpec",
+    "TestCase",
+    "FunctionDefinition",
+    "FunctionCall"
+]
+
+
 class ParameterSpec(BaseModel):
     """The declared type of a function parameter or return value."""
 
