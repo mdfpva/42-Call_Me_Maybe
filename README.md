@@ -42,6 +42,13 @@ uv run python -m src \
 Useful Makefile targets: `make install`, `make run`, `make debug`, `make clean`,
 `make lint`.
 
+On 42 machines with a small `HOME` quota, the build keeps uv and Hugging Face
+caches inside the repository. `make` exports absolute paths under `.cache/`,
+and `uv.toml` configures the uv cache for direct `uv sync` or `uv run`
+commands started from the project root. `make env` prints the paths, and
+`make clean` removes the caches, including downloaded model weights; the next
+run downloads them again.
+
 ## Resources
 
 - 42 subject `call me maybe` (v1.7) and the provided `llm_sdk` documentation.

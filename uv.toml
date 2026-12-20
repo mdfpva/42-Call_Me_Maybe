@@ -1,0 +1,2 @@
+# Keep uv's cache inside the repository on 42 machines with a small HOME quota.
+cache-dir = ".cache/uv"
