@@ -178,6 +178,10 @@ number of parameters and on how many tokens each value needs.
 - **Latency.** Early runs took over five minutes. Profiling showed that prompt
   length dominated the cost; shortening the value prompts brought the total
   below the limit.
+- **CUDA without accelerate.** On a machine with CUDA the SDK selects
+  `device_map="auto"`, which requires `accelerate`. To avoid adding a
+  dependency outside the allowed set, the pipeline passes `device="cpu"` when
+  `accelerate` is not installed.
 
 ## Testing strategy
 

@@ -2,6 +2,7 @@
 
 import json
 import sys
+from importlib.util import find_spec
 from typing import Any
 
 from llm_sdk import Small_LLM_Model
@@ -27,7 +28,10 @@ class FunctionCallPipeline:
                 "functions definition file is empty; cannot select a function"
             )
         self.functions = functions
-        self.model = Small_LLM_Model(self.DEFAULT_MODEL)
+        # The SDK uses device_map="auto" on CUDA, which requires accelerate.
+        # Without accelerate, force CPU instead of adding another dependency.
+        device = "cpu" if find_spec("accelerate") is None else None
+        self.model = Small_LLM_Model(self.DEFAULT_MODEL, device=device)
         vocab = Vocab.from_model(self.model)
         self.decoder = ConstrainedDecoder(self.model, vocab)
 
