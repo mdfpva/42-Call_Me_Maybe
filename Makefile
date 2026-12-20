@@ -39,6 +39,9 @@ clean:
 	rm -rf .cache .mypy_cache .pytest_cache __pycache__ Qwen3-0.6B
 	find src -type d -name '__pycache__' -prune -exec rm -rf {} +
 
+fclean: clean
+	rm -rf .venv data/output
+
 lint: prepare
 	uv run flake8 .
 	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
@@ -55,4 +58,4 @@ env:
 	@echo "HF_HUB_CACHE=$(HF_HUB_CACHE)"
 	@echo "TMPDIR=$(TMPDIR)"
 
-.PHONY: all prepare install run test debug clean lint lint-strict env
+.PHONY: all prepare install run test debug clean fclean lint lint-strict env
