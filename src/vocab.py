@@ -1,3 +1,5 @@
+"""Byte-level BPE vocabulary mapping for the Qwen tokenizer."""
+
 import json
 from pathlib import Path
 from typing import Any
@@ -5,36 +7,7 @@ from typing import Any
 from llm_sdk import Small_LLM_Model
 from pydantic import BaseModel, ConfigDict
 
-
-def bytes_to_unicode() -> dict[int, int]:
-    """Return the GPT-2 byte-to-unicode code point mapping."""
-    bs = (
-        list(range(ord("!"), ord("~") + 1))
-        + list(range(ord("¡"), ord("¬") + 1))
-        + list(range(ord("®"), ord("ÿ") + 1))
-    )
-    cs = bs[:]
-    n = 0
-    for b in range(2**8):
-        if b not in bs:
-            bs.append(b)
-            cs.append(2**8 + n)
-            n += 1
-    return dict(zip(bs, cs))
-
-
-def unicode_to_bytes() -> dict[str, int]:
-    """Return the inverse mapping from GPT-2 unicode chars to raw bytes."""
-    return {chr(u): b for b, u in bytes_to_unicode().items()}
-
-
-def _decode_bpe_token(token: str, u2b: dict[str, int]) -> str | None:
-    """Decode a byte-level BPE token to UTF-8, or None if invalid."""
-    try:
-        raw_bytes = bytes(u2b[ch] for ch in token)
-        return raw_bytes.decode("utf-8")
-    except (KeyError, UnicodeDecodeError):
-        return None
+__all__ = ["Vocab"]
 
 
 class Vocab(BaseModel):
@@ -44,6 +17,42 @@ class Vocab(BaseModel):
 
     token_text: dict[int, str]
     eos_ids: set[int]
+
+    @staticmethod
+    def bytes_to_unicode() -> dict[int, int]:
+        """Return the GPT-2 byte-to-unicode code point mapping."""
+        bs = (
+            list(range(ord("!"), ord("~") + 1))
+            + list(range(ord("¡"), ord("¬") + 1))
+            + list(range(ord("®"), ord("ÿ") + 1))
+        )
+        cs = bs[:]
+        n = 0
+        for b in range(2**8):
+            if b not in bs:
+                bs.append(b)
+                cs.append(2**8 + n)
+                n += 1
+        return dict(zip(bs, cs))
+
+    @staticmethod
+    def unicode_to_bytes() -> dict[str, int]:
+        """Return the inverse mapping from GPT-2 unicode chars to bytes."""
+        return {
+            chr(unicode_code): raw_byte
+            for raw_byte, unicode_code in Vocab.bytes_to_unicode().items()
+        }
+
+    @staticmethod
+    def _decode_bpe_token(
+        token: str, unicode_to_bytes: dict[str, int]
+    ) -> str | None:
+        """Decode a byte-level BPE token to UTF-8, or None if invalid."""
+        try:
+            raw_bytes = bytes(unicode_to_bytes[ch] for ch in token)
+            return raw_bytes.decode("utf-8")
+        except (KeyError, UnicodeDecodeError):
+            return None
 
     @classmethod
     def from_model(cls, model: Small_LLM_Model) -> "Vocab":
@@ -58,11 +67,11 @@ class Vocab(BaseModel):
             tokenizer_path.read_text(encoding="utf-8")
         )
 
-        u2b = unicode_to_bytes()
+        unicode_to_bytes = cls.unicode_to_bytes()
         token_text: dict[int, str] = {}
 
         for token_str, token_id in raw_vocab.items():
-            decoded = _decode_bpe_token(token_str, u2b)
+            decoded = cls._decode_bpe_token(token_str, unicode_to_bytes)
             if decoded is not None:
                 token_text[token_id] = decoded
 
@@ -74,8 +83,3 @@ class Vocab(BaseModel):
                 eos_ids.add(int(item["id"]))
 
         return cls(token_text=token_text, eos_ids=eos_ids)
-
-
-def load_vocab(model: Small_LLM_Model) -> Vocab:
-    """Build a Vocab instance from a model."""
-    return Vocab.from_model(model)
